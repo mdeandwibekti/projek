@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard - RS Citra Medika</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .section-title { margin-top: 30px; margin-bottom: 20px; border-left: 5px solid #0d6efd; padding-left: 15px; font-weight: bold; }
+        .card-header { font-weight: 600; letter-spacing: 1px; }
+    </style>
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-dark mb-4 shadow">
+        <div class="container">
+            <span class="navbar-brand fw-bold">🏥 Panel Admin Rumah Sakit</span>
+            <a href="/login.html" class="btn btn-outline-danger btn-sm">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        <h2 class="section-title">Manajemen Data Dokter & Penjelasan Medis</h2>
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-dark text-white">Input/Edit Profil Dokter</div>
+                    <div class="card-body">
+                        <form id="doctorForm">
+                            <input type="hidden" id="doc-id">
+                            <div class="mb-3">
+                                <label class="small fw-bold">Nama Dokter</label>
+                                <input type="text" id="doc-nama" class="form-control" placeholder="Contoh: dr. Andi" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="small fw-bold">Bidang Spesialis</label>
+                                <input type="text" id="doc-spesialis" class="form-control" placeholder="Contoh: Jantung" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="small fw-bold">Jadwal Praktik</label>
+                                <input type="text" id="doc-jadwal" class="form-control" placeholder="Contoh: Senin - Rabu (08:00)" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="small fw-bold">Penjelasan Medis / Deskripsi</label>
+                                <textarea id="doc-deskripsi" class="form-control" rows="4" placeholder="Tuliskan detail spesialisasi atau penjelasan medis dokter di sini..."></textarea>
+                                <div class="form-text">Penjelasan ini akan muncul di halaman detail pasien.</div>
+                            </div>
+                            <button type="submit" class="btn btn-dark w-100" id="btn-save-doc">Simpan Data Dokter</button>
+                            <button type="button" class="btn btn-secondary w-100 mt-2 d-none" id="btn-cancel-doc" onclick="resetDoctorForm()">Batal</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <div class="table-responsive">
+                    <table class="table table-hover bg-white shadow-sm rounded">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Nama</th>
+                                <th>Spesialis</th>
+                                <th>Deskripsi Medis</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="doctor-list"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="section-title">Manajemen Data Pasien</h2>
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-primary text-white">Input/Edit Pasien</div>
+                    <div class="card-body">
+                        <form id="pasienForm">
+                            <input type="hidden" id="p-id">
+                            <div class="mb-3">
+                                <label class="small fw-bold">Nama Pasien</label>
+                                <input type="text" id="p-nama" class="form-control" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="small fw-bold">Keluhan</label>
+                                <textarea id="p-keluhan" class="form-control" rows="3" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100" id="btn-save-pasien">Simpan Pasien</button>
+                            <button type="button" class="btn btn-secondary w-100 mt-2 d-none" id="btn-cancel-pasien" onclick="resetPasienForm()">Batal</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <table class="table table-hover bg-white shadow-sm rounded">
+                    <thead class="table-primary">
+                        <tr><th>Nama</th><th>Keluhan</th><th>Aksi</th></tr>
+                    </thead>
+                    <tbody id="patient-list"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- LOGIKA CRUD DOKTER DENGAN DESKRIPSI ---
+        async function loadDoctors() {
+            const res = await fetch('/api/doctors');
+            const data = await res.json();
+            const list = document.getElementById('doctor-list');
+            list.innerHTML = data.map(doc => `
+                <tr>
+                    <td class="fw-bold">${doc.nama_dokter}</td>
+                    <td><span class="badge bg-info text-dark">${doc.spesialis}</span></td>
+                    <td><small class="text-muted">${doc.deskripsi ? doc.deskripsi.substring(0, 50) + '...' : '-'}</small></td>
+                    <td>
+                        <button class="btn btn-warning btn-sm" onclick="editDoctor(${doc.id},'${doc.nama_dokter}','${doc.spesialis}','${doc.jadwal}','${encodeURIComponent(doc.deskripsi || '')}')">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteDoctor(${doc.id})">Hapus</button>
+                    </td>
+                </tr>`).join('');
+        }
+
+        document.getElementById('doctorForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('doc-id').value;
+            const body = {
+                nama_dokter: document.getElementById('doc-nama').value,
+                spesialis: document.getElementById('doc-spesialis').value,
+                jadwal: document.getElementById('doc-jadwal').value,
+                deskripsi: document.getElementById('doc-deskripsi').value // Field Deskripsi
+            };
+            
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `/api/doctors/${id}` : '/api/doctors/add';
+
+            await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            resetDoctorForm();
+            loadDoctors();
+        });
+
+        function editDoctor(id, nama, spec, jadwal, desc) {
+            document.getElementById('doc-id').value = id;
+            document.getElementById('doc-nama').value = nama;
+            document.getElementById('doc-spesialis').value = spec;
+            document.getElementById('doc-jadwal').value = jadwal;
+            document.getElementById('doc-deskripsi').value = decodeURIComponent(desc);
+            document.getElementById('btn-save-doc').innerText = 'Update Data Dokter';
+            document.getElementById('btn-cancel-doc').classList.remove('d-none');
+        }
+
+        // --- Sisanya Tetap Menggunakan Fungsi Anda ---
+        async function deleteDoctor(id) {
+            if(confirm('Hapus dokter?')) {
+                await fetch(`/api/doctors/${id}`, { method: 'DELETE' });
+                loadDoctors();
+            }
+        }
+
+        function resetDoctorForm() {
+            document.getElementById('doctorForm').reset();
+            document.getElementById('doc-id').value = '';
+            document.getElementById('btn-save-doc').innerText = 'Simpan Dokter';
+            document.getElementById('btn-cancel-doc').classList.add('d-none');
+        }
+
+        async function loadPatients() {
+            const res = await fetch('/api/patients');
+            const data = await res.json();
+            const list = document.getElementById('patient-list');
+            list.innerHTML = data.map(p => `
+                <tr>
+                    <td>${p.nama_pasien}</td>
+                    <td>${p.keluhan}</td>
+                    <td>
+                        <button class="btn btn-warning btn-sm" onclick="editPasien(${p.id},'${p.nama_pasien}','${p.keluhan}')">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deletePatient(${p.id})">Hapus</button>
+                    </td>
+                </tr>`).join('');
+        }
+
+        document.getElementById('pasienForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('p-id').value;
+            const nama = document.getElementById('p-nama').value;
+            const keluhan = document.getElementById('p-keluhan').value;
+
+            if (id) {
+                await fetch(`/api/patients/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nama_pasien: nama, keluhan })
+                });
+            } else {
+                await fetch('/admin/pasien/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `nama=${encodeURIComponent(nama)}&keluhan=${encodeURIComponent(keluhan)}`
+                });
+            }
+            resetPasienForm();
+            loadPatients();
+        });
+
+        async function deletePatient(id) {
+            if(confirm('Hapus pasien?')) {
+                await fetch(`/api/patients/${id}`, { method: 'DELETE' });
+                loadPatients();
+            }
+        }
+
+        function editPasien(id, nama, kel) {
+            document.getElementById('p-id').value = id;
+            document.getElementById('p-nama').value = nama;
+            document.getElementById('p-keluhan').value = kel;
+            document.getElementById('btn-save-pasien').innerText = 'Update Pasien';
+            document.getElementById('btn-cancel-pasien').classList.remove('d-none');
+        }
+
+        function resetPasienForm() {
+            document.getElementById('pasienForm').reset();
+            document.getElementById('p-id').value = '';
+            document.getElementById('btn-save-pasien').innerText = 'Simpan Pasien';
+            document.getElementById('btn-cancel-pasien').classList.add('d-none');
+        }
+
+        loadDoctors();
+        loadPatients();
+    </script>
+</body>
+</html>

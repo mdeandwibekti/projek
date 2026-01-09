@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Pasien - RS Citra Medika</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .dashboard-card { border: none; border-radius: 15px; transition: transform 0.3s; }
+        .dashboard-card:hover { transform: translateY(-5px); }
+        .api-display { background: #e9ecef; border-radius: 8px; padding: 10px; font-family: monospace; word-break: break-all; }
+        .welcome-section { background: linear-gradient(135deg, #0d6efd 0%, #00d4ff 100%); color: white; padding: 40px 0; border-radius: 0 0 30px 30px; margin-bottom: 30px; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-dark bg-primary shadow-sm">
+        <div class="container">
+            <span class="navbar-brand fw-bold">RS Citra Medika</span>
+            <a href="/login.html" class="btn btn-outline-light btn-sm">Logout</a>
+        </div>
+    </nav>
+
+    <div class="welcome-section shadow">
+        <div class="container text-center">
+            <h1 class="display-5 fw-bold">Selamat Datang, Pasien!</h1>
+            <p class="lead">Halo, <span id="display-username" class="fw-bold">...</span>. Gunakan dashboard ini untuk mengakses layanan medis kami.</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="row justify-content-center g-4">
+            
+            <div class="col-md-5">
+                <div class="card dashboard-card shadow h-100">
+                    <div class="card-body p-4 text-center">
+                        <div class="mb-3">
+                            <span class="badge bg-success p-2">Langkah 1</span>
+                        </div>
+                        <h4 class="card-title mb-3">Otorisasi Akses</h4>
+                        <p class="text-muted small">Anda perlu meng-generate API Key unik untuk dapat melihat jadwal praktik dokter kami.</p>
+                        
+                        <div class="api-display mb-3">
+                            <span id="api-key-text" class="text-primary fw-bold">Memuat...</span>
+                        </div>
+
+                        <button onclick="generateKey()" class="btn btn-success w-100 py-2 shadow-sm">
+                            Generate New API Key
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-5">
+                <div class="card dashboard-card shadow h-100">
+                    <div class="card-body p-4 text-center">
+                        <div class="mb-3">
+                            <span class="badge bg-primary p-2">Langkah 2</span>
+                        </div>
+                        <h4 class="card-title mb-3">Akses Daftar Dokter</h4>
+                        <p class="text-muted small">Masukkan API Key yang Anda miliki di bawah ini untuk membuka halaman jadwal dokter.</p>
+                        
+                        <div class="mb-3">
+                            <input type="text" id="input-key" class="form-control form-control-lg text-center shadow-sm" placeholder="Paste API Key di sini">
+                        </div>
+
+                        <button onclick="verifyKey()" class="btn btn-primary w-100 py-2 shadow-sm">
+                            Buka Jadwal & Daftar Berobat
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <footer class="mt-5 text-center text-muted small">
+            <p>&copy; 2026 Sistem Informasi Rumah Sakit [cite: 1, 10]</p>
+        </div>
+    </div>
+
+    <script>
+    // Fungsi untuk memuat informasi user saat halaman dibuka
+    async function loadUserInfo() {
+        try {
+            const response = await fetch('/api/user-info');
+            if (response.status === 401) {
+                window.location.href = 'login.html'; // Tendang ke login jika session habis
+                return;
+            }
+            
+            const data = await response.json();
+            document.getElementById('display-username').innerText = data.username;
+            
+            // Tampilkan key jika ada, jika tidak tampilkan pesan
+            if (data.api_key) {
+                document.getElementById('api-key-text').innerText = data.api_key;
+                window.currentUserKey = data.api_key; // Simpan di memory untuk verifikasi nanti
+            } else {
+                document.getElementById('api-key-text').innerText = 'Klik tombol di bawah untuk mendapatkan Key';
+            }
+        } catch (error) {
+            console.error("Gagal memuat info user:", error);
+        }
+    }
+
+    // Fungsi membuat API Key Baru
+    async function generateKey() {
+        const confirmGen = confirm("Apakah Anda ingin membuat API Key baru? Key lama tidak akan berlaku.");
+        if (!confirmGen) return;
+
+        try {
+            const response = await fetch('/api/generate-key', { method: 'POST' });
+            const data = await response.json();
+            
+            if (data.api_key) {
+                document.getElementById('api-key-text').innerText = data.api_key;
+                window.currentUserKey = data.api_key;
+                alert("API Key berhasil dibuat! Simpan key ini baik-baik.");
+            }
+        } catch (error) {
+            alert("Gagal generate key");
+        }
+    }
+
+    // Jalankan saat halaman dimuat
+    document.addEventListener('DOMContentLoaded', loadUserInfo);
+
+    // Fungsi Verifikasi untuk masuk ke jadwal dokter
+    function verifyKey() {
+        const input = document.getElementById('input-key').value;
+        if (!input) {
+            alert("Masukkan API Key terlebih dahulu.");
+            return;
+        }
+
+        if (input === window.currentUserKey) {
+            // Jika valid, arahkan ke halaman jadwal dokter
+            window.location.href = 'user_doctors.html';
+        } else {
+            alert("API Key tidak cocok dengan akun Anda.");
+        }
+    }
+</script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
