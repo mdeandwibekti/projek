@@ -32,6 +32,18 @@ app.use(session({
     saveUninitialized: true
 }));
 
+function openWeatherApi() {
+    window.location.href = '/user/weather';
+}
+
+function isUserLogin(req, res, next) {
+    if (!req.session.user) {
+        return res.redirect('/login.html');
+    }
+    next();
+}
+
+
 // --- ROUTES HALAMAN UTAMA ---
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'register.html'));
@@ -48,6 +60,8 @@ app.post('/register', (req, res) => {
         res.redirect('/login.html');
     });
 });
+
+
 
 // Login API
 app.post('/api/login', (req, res) => {
@@ -103,6 +117,13 @@ app.get('/api/doctors', (req, res) => {
         res.json(results);
     });
 });
+
+// ===== USER WEATHER API PAGE =====
+app.get('/user/weather', isUserLogin, (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'weather_api_explorer.html'));
+});
+
+
 
 app.post('/api/doctors/add', (req, res) => {
     // Menambahkan field deskripsi dari body request
