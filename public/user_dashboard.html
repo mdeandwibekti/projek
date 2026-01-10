@@ -15,134 +15,122 @@
 </head>
 <body>
 
-    <nav class="navbar navbar-dark bg-primary shadow-sm">
-        <div class="container">
-            <span class="navbar-brand fw-bold">RS Citra Medika</span>
-            <a href="/login.html" class="btn btn-outline-light btn-sm">Logout</a>
-        </div>
-    </nav>
-
-    <div class="welcome-section shadow">
-        <div class="container text-center">
-            <h1 class="display-5 fw-bold">Selamat Datang, Pasien!</h1>
-            <p class="lead">Halo, <span id="display-username" class="fw-bold">...</span>. Gunakan dashboard ini untuk mengakses layanan medis kami.</p>
-        </div>
-    </div>
-
+<nav class="navbar navbar-dark bg-primary shadow-sm">
     <div class="container">
-        <div class="row justify-content-center g-4">
-            
-            <div class="col-md-5">
-                <div class="card dashboard-card shadow h-100">
-                    <div class="card-body p-4 text-center">
-                        <div class="mb-3">
-                            <span class="badge bg-success p-2">Langkah 1</span>
-                        </div>
-                        <h4 class="card-title mb-3">Otorisasi Akses</h4>
-                        <p class="text-muted small">Anda perlu meng-generate API Key unik untuk dapat melihat jadwal praktik dokter kami.</p>
-                        
-                        <div class="api-display mb-3">
-                            <span id="api-key-text" class="text-primary fw-bold">Memuat...</span>
-                        </div>
+        <span class="navbar-brand fw-bold">RS Citra Medika</span>
+        <a href="/login.html" class="btn btn-outline-light btn-sm">Logout</a>
+    </div>
+</nav>
 
-                        <button onclick="generateKey()" class="btn btn-success w-100 py-2 shadow-sm">
-                            Generate New API Key
-                        </button>
+<div class="welcome-section shadow">
+    <div class="container text-center">
+        <h1 class="display-5 fw-bold">Selamat Datang, Pasien!</h1>
+        <p class="lead">Halo, <span id="display-username" class="fw-bold">...</span>. Gunakan dashboard ini untuk mengakses layanan medis kami.</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row justify-content-center g-4">
+
+        <!-- LANGKAH 1 -->
+        <div class="col-md-5">
+            <div class="card dashboard-card shadow h-100">
+                <div class="card-body p-4 text-center">
+                    <span class="badge bg-success mb-3">Langkah 1</span>
+                    <h4 class="card-title mb-3">Otorisasi Akses</h4>
+                    <p class="text-muted small">Generate API Key untuk mengakses jadwal dokter.</p>
+
+                    <div class="api-display mb-3">
+                        <span id="api-key-text">Memuat...</span>
                     </div>
+
+                    <button onclick="generateKey()" class="btn btn-success w-100">
+                        Generate API Key
+                    </button>
                 </div>
             </div>
+        </div>
 
-            <div class="col-md-5">
-                <div class="card dashboard-card shadow h-100">
-                    <div class="card-body p-4 text-center">
-                        <div class="mb-3">
-                            <span class="badge bg-primary p-2">Langkah 2</span>
-                        </div>
-                        <h4 class="card-title mb-3">Akses Daftar Dokter</h4>
-                        <p class="text-muted small">Masukkan API Key yang Anda miliki di bawah ini untuk membuka halaman jadwal dokter.</p>
-                        
-                        <div class="mb-3">
-                            <input type="text" id="input-key" class="form-control form-control-lg text-center shadow-sm" placeholder="Paste API Key di sini">
-                        </div>
+        <!-- LANGKAH 2 -->
+        <div class="col-md-5">
+            <div class="card dashboard-card shadow h-100">
+                <div class="card-body p-4 text-center">
+                    <span class="badge bg-primary mb-3">Langkah 2</span>
+                    <h4 class="card-title mb-3">Jadwal Dokter</h4>
+                    <p class="text-muted small">Masukkan API Key untuk membuka jadwal dokter.</p>
 
-                        <button onclick="verifyKey()" class="btn btn-primary w-100 py-2 shadow-sm">
-                            Buka Jadwal & Daftar Berobat
-                        </button>
-                    </div>
+                    <input type="text" id="input-key" class="form-control mb-3 text-center" placeholder="Masukkan API Key">
+
+                    <button onclick="verifyKey()" class="btn btn-primary w-100">
+                        Buka Jadwal Dokter
+                    </button>
                 </div>
             </div>
-
         </div>
 
-        <footer class="mt-5 text-center text-muted small">
-            <p>&copy; 2026 Sistem Informasi Rumah Sakit [cite: 1, 10]</p>
+<!-- ===== END WEATHER API ===== -->
+
+
+        <!-- WEATHER API -->
+        <div class="col-md-5">
+            <div class="card dashboard-card shadow h-100">
+                <div class="card-body p-4 text-center">
+                    <span class="badge bg-info mb-3">Fitur Tambahan</span>
+                    <h4 class="card-title mb-3">Weather API Explorer</h4>
+                    <p class="text-muted small">
+                        Eksplorasi Weather API secara interaktif.
+                    </p>
+                    <button onclick="openWeatherApi()" class="btn btn-info w-100 text-white">
+                        Buka Weather API
+                    </button>
+                </div>
+            </div>
         </div>
+
     </div>
 
-    <script>
-    // Fungsi untuk memuat informasi user saat halaman dibuka
-    async function loadUserInfo() {
-        try {
-            const response = await fetch('/api/user-info');
-            if (response.status === 401) {
-                window.location.href = 'login.html'; // Tendang ke login jika session habis
-                return;
-            }
-            
-            const data = await response.json();
-            document.getElementById('display-username').innerText = data.username;
-            
-            // Tampilkan key jika ada, jika tidak tampilkan pesan
-            if (data.api_key) {
-                document.getElementById('api-key-text').innerText = data.api_key;
-                window.currentUserKey = data.api_key; // Simpan di memory untuk verifikasi nanti
-            } else {
-                document.getElementById('api-key-text').innerText = 'Klik tombol di bawah untuk mendapatkan Key';
-            }
-        } catch (error) {
-            console.error("Gagal memuat info user:", error);
-        }
+    <footer class="mt-5 text-center text-muted small">
+        &copy; 2026 Sistem Informasi Rumah Sakit
+    </footer>
+</div>
+
+<script>
+async function loadUserInfo() {
+    const res = await fetch('/api/user-info');
+    if (res.status === 401) return location.href = '/login.html';
+    const data = await res.json();
+    document.getElementById('display-username').innerText = data.username;
+    if (data.api_key) {
+        document.getElementById('api-key-text').innerText = data.api_key;
+        window.currentUserKey = data.api_key;
+    } else {
+        document.getElementById('api-key-text').innerText = 'Belum ada API Key';
     }
+}
 
-    // Fungsi membuat API Key Baru
-    async function generateKey() {
-        const confirmGen = confirm("Apakah Anda ingin membuat API Key baru? Key lama tidak akan berlaku.");
-        if (!confirmGen) return;
+async function generateKey() {
+    if (!confirm('Generate API Key baru?')) return;
+    const res = await fetch('/api/generate-key', { method: 'POST' });
+    const data = await res.json();
+    document.getElementById('api-key-text').innerText = data.api_key;
+    window.currentUserKey = data.api_key;
+}
 
-        try {
-            const response = await fetch('/api/generate-key', { method: 'POST' });
-            const data = await response.json();
-            
-            if (data.api_key) {
-                document.getElementById('api-key-text').innerText = data.api_key;
-                window.currentUserKey = data.api_key;
-                alert("API Key berhasil dibuat! Simpan key ini baik-baik.");
-            }
-        } catch (error) {
-            alert("Gagal generate key");
-        }
+function verifyKey() {
+    const input = document.getElementById('input-key').value;
+    if (input === window.currentUserKey) {
+        location.href = '/user_doctors.html';
+    } else {
+        alert('API Key tidak valid');
     }
+}
 
-    // Jalankan saat halaman dimuat
-    document.addEventListener('DOMContentLoaded', loadUserInfo);
+function openWeatherApi() {
+    location.href = '/user/weather';
+}
 
-    // Fungsi Verifikasi untuk masuk ke jadwal dokter
-    function verifyKey() {
-        const input = document.getElementById('input-key').value;
-        if (!input) {
-            alert("Masukkan API Key terlebih dahulu.");
-            return;
-        }
-
-        if (input === window.currentUserKey) {
-            // Jika valid, arahkan ke halaman jadwal dokter
-            window.location.href = 'user_doctors.html';
-        } else {
-            alert("API Key tidak cocok dengan akun Anda.");
-        }
-    }
+document.addEventListener('DOMContentLoaded', loadUserInfo);
 </script>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
